@@ -1,4 +1,5 @@
 import { examples, limit } from './examples.js'
+import { localBrief } from './local.js'
 
 const $ = id => document.getElementById(id)
 const source = $('source')
@@ -34,6 +35,7 @@ function state(id) {
 
 function changed() {
   current = null
+  $('outLabel').textContent = 'Результат'
   $('count').textContent = source.value.length.toLocaleString('ru') + ' / 12 000'
   $('count').classList.toggle('over', source.value.length > limit)
   source.removeAttribute('aria-invalid')
@@ -97,6 +99,10 @@ function locateQuote(quote) {
 
 function render(result) {
   current = result
+  const local = result.mode === 'local'
+  $('outLabel').textContent = local ? 'Черновик без ИИ' : 'Результат'
+  $('summaryLabel').textContent = local ? 'Главные фразы' : 'Резюме встречи'
+  $('none').textContent = local ? 'Явных поручений не найдено. Проверьте текст вручную.' : 'Задачи на встрече не обсуждали.'
   $('summary').textContent = result.summary
   $('total').textContent = result.tasks.length
   $('none').hidden = result.tasks.length !== 0
@@ -132,7 +138,7 @@ $('copy').onclick = async () => {
   const data = current
   const list = data.tasks.map((t, i) => (i + 1) + '. ' + [t.action, t.owner, t.due].filter(Boolean).join(' · '))
   const content = [
-    (mode === 'demo' ? 'ДЕМО · ' : '') + 'Итоги встречи', data.summary, '',
+    (data.mode === 'local' ? 'Черновик без ИИ · ' : mode === 'demo' ? 'ДЕМО · ' : '') + 'Итоги встречи', data.summary, '',
     ...(list.length ? ['Задачи', ...list] : [$('none').textContent])
   ].join('\n')
   try {
@@ -162,9 +168,10 @@ async function configure() {
   $('mode').dataset.state = ready ? mode : 'missing'
   $('mode').textContent = demo ? 'ДЕМО' : ready ? 'ИИ · OpenAI' : 'Нет подключения'
   if (demo) {
-    $('hint').textContent = 'Выберите пример встречи, чтобы посмотреть резюме и задачи. В демо ИИ не вызывается.'
-    $('privacy').textContent = 'Доступны только готовые примеры. Данные не передаются в OpenAI.'
-    source.placeholder = 'Нажмите «Пример» и выберите одну из трёх встреч…'
+    $('hint').textContent = 'Вставьте свой текст для разбора по правилам или выберите готовый пример. ИИ отключён.'
+    $('privacy').textContent = 'Свой текст обрабатывается только в браузере.'
+    $('routing').textContent = 'Три примера показывают готовый результат. В вашем тексте браузер ищет решения и простые поручения вроде «Лена отправит договор до пятницы». Сложные формулировки и отмены он может пропустить.'
+    source.placeholder = 'Вставьте расшифровку или нажмите «Пример»…'
   } else if (ready) {
     const route = gateway ? 'в OpenAI через Vercel AI Gateway' : 'в OpenAI'
     $('privacy').textContent = 'Текст передаётся ' + route + '. Используйте обезличенные данные.'
@@ -193,8 +200,8 @@ $('editor').onsubmit = async event => {
     return
   }
   if (mode === 'demo' && !examples.some(e => e.text === text)) {
-    message('В демо доступны только готовые встречи. Выберите текст через кнопку «Пример».')
-    return
+    message()
+    return render(localBrief(text))
   }
   message()
   state('busy')

@@ -6,6 +6,7 @@ const files = {
   '/': ['index.html', 'text/html'],
   '/style.css': ['style.css', 'text/css'],
   '/app.js': ['app.js', 'text/javascript'],
+  '/local.js': ['local.js', 'text/javascript'],
   '/examples.js': ['examples.js', 'text/javascript'],
   '/mark.svg': ['mark.svg', 'image/svg+xml']
 }
@@ -36,6 +37,6 @@ server.on('error', error => {
 })
 server.listen(port, '127.0.0.1', () => {
   console.log('http://127.0.0.1:' + port + '   Ctrl+C для остановки')
-  if (env.DEMO_MODE === '1') console.log('ДЕМО. Только готовые примеры. Обращений к модели нет.')
+  if (env.DEMO_MODE === '1') console.log('ДЕМО. Готовые примеры и разбор по правилам в браузере. Обращений к модели нет.')
   else if (!env.OPENAI_API_KEY?.trim()) console.log('Нет ключа модели. Для просмотра примеров: node server.mjs --demo')
 })
